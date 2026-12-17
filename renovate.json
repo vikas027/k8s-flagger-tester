@@ -1,7 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "schedule": ["at 09:00 on sunday"],
+  "timezone": "Etc/UTC",
+  "schedule": ["* * * * 0"],
   "enabledManagers": ["pre-commit", "custom.regex"],
   "packageRules": [
     {
@@ -11,8 +12,16 @@
     },
     {
       "matchManagers": ["custom.regex"],
+      "matchFileNames": ["Dockerfile"],
       "groupName": "dockerfile tool versions",
       "commitMessagePrefix": "fix(docker):"
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["python"],
+      "groupName": "Python runtime",
+      "commitMessagePrefix": "fix(ci):",
+      "ignoreUnstable": true
     }
   ],
   "customManagers": [
@@ -63,6 +72,15 @@
       "managerFilePatterns": ["/^mise\\.toml$/"],
       "matchStrings": ["python = \"(?<currentValue>[\\d.]+)\"\\n"],
       "datasourceTemplate": "python-version",
+      "versioningTemplate": "python",
+      "depNameTemplate": "python"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.python-version$/"],
+      "matchStrings": ["^(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s*$"],
+      "datasourceTemplate": "python-version",
+      "versioningTemplate": "python",
       "depNameTemplate": "python"
     }
   ]

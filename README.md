@@ -25,7 +25,7 @@ All bundled tools are installed at their latest stable versions with explicit ve
 
 ## Why Debian?
 
-Alpine Linux uses musl libc. The hurl 8.x upstream releases a single Linux binary linked against glibc — there is no musl build. Running a glibc binary on Alpine requires a compat layer (`libc6-compat`) that is fragile and not officially supported by the hurl project. This image uses Debian bookworm-slim (glibc) as the runtime base to avoid those issues entirely. All static Go binaries (k6, kubectl, helm, ghz, grpc_health_probe) work unchanged on both musl and glibc, so nothing is lost in the switch.
+Alpine Linux uses musl libc. The hurl 8.x upstream releases a single Linux binary linked against glibc — there is no musl build. Running a glibc binary on Alpine requires a compat layer (`libc6-compat`) that is fragile and not officially supported by the hurl project. This image uses Debian (glibc) as the runtime base to avoid those issues entirely. All static Go binaries (k6, kubectl, helm, ghz, grpc_health_probe) work unchanged on both musl and glibc, so nothing is lost in the switch.
 
 ## What's Included
 
@@ -97,6 +97,16 @@ sequenceDiagram
 
 ## Development
 
+Python is pinned in [`.python-version`](.python-version) and [`mise.toml`](mise.toml).
+CI and documentation workflows read `.python-version` to use the same exact
+version. Renovate updates both pins together.
+
+Install development dependencies and pre-commit hooks with mise:
+
+```bash
+mise run install
+```
+
 Build locally for amd64:
 
 ```bash
@@ -119,14 +129,22 @@ Two bots run side-by-side to keep every pinned version current:
 
 | Bot | What it tracks | Config | Schedule |
 |-----|---------------|--------|----------|
-| [Dependabot](https://docs.github.com/en/code-security/dependabot) | `FROM` base images in `Dockerfile` · GitHub Actions SHAs in `.github/workflows/` | `.github/dependabot.yml` | Weekly |
-| [Renovate](https://docs.renovatebot.com/) | `ARG` tool versions in `Dockerfile` — `HURL_VERSION`, `K6_VERSION`, `HELM_VERSION`, `KUBECTL_VERSION`, `GHZ_VERSION`, `GRPC_HEALTH_PROBE_VERSION` | `renovate.json` | On push + scheduled |
+| [Dependabot](https://docs.github.com/en/code-security/dependabot) | `FROM` base images in `Dockerfile` · GitHub Actions SHAs in `.github/workflows/` · Python packages in `requirements.txt` | `.github/dependabot.yml` | Weekly, Sunday at 09:00 UTC |
+| [Renovate](https://docs.renovatebot.com/) | `ARG` tool versions in `Dockerfile` · pre-commit hook pins · Python interpreter pins in `.python-version` and `mise.toml` | `renovate.json` | Weekly, during Sunday (UTC) |
 
-**Why two bots?** Dependabot understands Docker `FROM` lines and GitHub Actions natively. It cannot update `ARG` version strings. Renovate fills that gap via regex-based custom managers, opening a PR whenever any of the tool versions in the Dockerfile has a new upstream release.
+**Why two bots?** Dependabot understands Docker `FROM` lines, GitHub Actions, and Python package dependencies natively. Renovate covers Dockerfile `ARG` versions and Python interpreter pins via regex-based custom managers, plus pre-commit hooks via its built-in manager.
+
+See [Dependency Updates](docs/dependency-updates.md) for ownership, grouping, and release behavior.
 
 Renovate requires the [Renovate GitHub App](https://github.com/apps/renovate) to be installed on the repository — it is already configured for this repo.
 
 ## Contributing
+
+The PR title and final squash-merge commit title must preserve the intended
+Conventional Commit prefix: release-please evaluates the commit merged into
+`main`. Docker updates use `fix(docker):` and Python interpreter updates use
+`fix(ci):` to qualify for a patch release. The `chore:` prefix does not trigger
+a release.
 
 Commits must follow [Conventional Commits](https://www.conventionalcommits.org/). Install the pre-commit hook:
 

@@ -1,17 +1,18 @@
 # Dependency Updates
 
-Two tools divide ownership so no dependency falls through the cracks and there is no overlap between them. Both run weekly on **Sunday at 09:00 UTC**.
+Two tools divide ownership so no dependency falls through the cracks and there is no overlap between them. Dependabot is scheduled weekly on **Sunday at 09:00 UTC**; Renovate allows updates **throughout Sunday (UTC)**.
 
 ---
 
 ## Why Two Tools?
 
-**Dependabot** is the obvious first choice — native GitHub integration, zero configuration for most ecosystems. But it has two blind spots in this repo:
+**Dependabot** is the obvious first choice — native GitHub integration, zero configuration for most ecosystems. But it has three blind spots in this repo:
 
 - It cannot update `ARG` version strings inside Dockerfile `RUN` layers — only `FROM` references
 - It has no ecosystem for pre-commit hook `rev:` pins
+- It does not update the Python interpreter pins in `.python-version` and `mise.toml`
 
-**Renovate** fills both gaps with regex custom managers and its built-in `pre-commit` support.
+**Renovate** fills these gaps with regex custom managers and its built-in `pre-commit` support.
 
 !!! info "Scope isolation"
     Renovate is configured with `enabledManagers: ["pre-commit", "custom.regex"]` — it never touches what Dependabot already owns (Docker `FROM` images, GitHub Actions, pip packages).
@@ -38,7 +39,7 @@ Two tools divide ownership so no dependency falls through the cracks and there i
     |-------|------|---------------|:-----------------:|
     | `pre-commit hooks` | All `rev:` pins in `.pre-commit-config.yaml` | `chore(ci):` | No |
     | `dockerfile tool versions` | `ARG` tool versions in `Dockerfile` | `fix(docker):` | Yes |
-    | mise python | `python = "..."` in `mise.toml` | `chore(ci):` | No |
+    | `Python runtime` | Python pins in `.python-version` and `mise.toml` | `fix(ci):` | Yes |
 
 ---
 
@@ -59,6 +60,20 @@ Two tools divide ownership so no dependency falls through the cracks and there i
 | `ARG GHZ_VERSION` | `Dockerfile` | Renovate `custom.regex` |
 | `ARG GRPC_HEALTH_PROBE_VERSION` | `Dockerfile` | Renovate `custom.regex` |
 | `python = "..."` | `mise.toml` | Renovate `custom.regex` |
+| Python version | `.python-version` | Renovate `custom.regex` |
+| CI and docs Python interpreter | `.github/workflows/ci.yaml`, `.github/workflows/docs.yaml` | Read from `.python-version` |
+
+### Python Version Updates
+
+Renovate uses the same `python-version` datasource and Python versioning for both
+`.python-version` and `mise.toml`, grouping stable updates into a `Python runtime`
+PR with the `fix(ci):` prefix so merging a Python update qualifies for a patch
+release. Updates require manual merging. Preserve this prefix in the PR title
+and final squash-merge commit message so release-please recognizes the change.
+
+All three `actions/setup-python` steps read `.python-version`, so CI and docs use
+the same exact patch version as the local pin. Both workflows include the Python
+version files in their path filters to validate Python-only updates.
 
 ---
 
@@ -69,6 +84,7 @@ Groups using `fix:` prefix cause release-please to open a Release PR when merged
 | Prefix | Triggers release? |
 |--------|:-----------------:|
 | `fix(docker):` | Yes — patch |
+| `fix(ci):` | Yes — patch |
 | `chore(ci):` | No |
 | `chore(deps):` | No |
 
@@ -76,9 +92,15 @@ Groups using `fix:` prefix cause release-please to open a Release PR when merged
 
 ## Schedule
 
-Both tools run on the same cadence — at most five PRs on a Sunday morning, one per group.
+Both tools use weekly schedules, with six configured dependency groups.
 
 | Tool | Config | Schedule |
 |------|--------|----------|
 | Dependabot | `.github/dependabot.yml` | `day: sunday · time: "09:00" · timezone: UTC` |
-| Renovate | `renovate.json` | `schedule: ["at 09:00 on sunday"]` |
+| Renovate | `renovate.json` | `schedule: ["* * * * 0"]`, `timezone: "Etc/UTC"` |
+
+Renovate's schedule is an allowed update window, not a timer that starts a job.
+The hosted service determines when to process the repository. Allowing the full
+Sunday avoids a narrow window that the service may miss. To request a pending
+update outside this window, select its checkbox under **Awaiting Schedule** in
+the repository's Dependency Dashboard.
