@@ -3,7 +3,7 @@ lockfile = true
 idiomatic_version_file_enable_tools = []
 
 [tools]
-python = "3.14.6"
+python = "3.15.3"
 
 ## TASKS
 # Usage: mise run <task_name_or_alias>

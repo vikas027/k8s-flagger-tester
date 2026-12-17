@@ -10,6 +10,8 @@ on:
       - "docs/**"
       - "mkdocs.yaml"
       - "requirements.txt"
+      - ".python-version"
+      - "mise.toml"
       - "renovate.json"
       - ".release-please-manifest.json"
 
