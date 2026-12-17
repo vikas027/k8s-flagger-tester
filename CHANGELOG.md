@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/vikas027/k8s-flagger-tester/compare/v0.2.2...v0.2.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **docker:** upgrade bundled tools and restore automated dependency updates ([#49](https://github.com/vikas027/k8s-flagger-tester/issues/49)) ([ad4f418](https://github.com/vikas027/k8s-flagger-tester/commit/ad4f4189604e91362e858ae17a86a3962339586e))
+
 ## [0.2.2](https://github.com/vikas027/k8s-flagger-tester/compare/v0.2.1...v0.2.2) (2026-10-08)
 
 
